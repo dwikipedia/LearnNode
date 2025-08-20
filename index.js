@@ -2,6 +2,7 @@ import express from "express";
 import { readFile } from "fs/promises";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
+import { error } from "console";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -12,12 +13,21 @@ const PORT = 3000;
 // app.use(express.static("public"));
 app.use("/images", express.static("images"));
 
+//Express Middleware
+// app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
 const mockData = JSON.parse(
   await readFile(join(__dirname, "data", "mock.json"), "utf-8")
 );
 
 app.get("/", (req, res) => {
   res.json(mockData);
+});
+
+app.post("/pokemon/catch", (req, resp) => {
+  console.log(req.body);
+  resp.send(req.body);
 });
 
 //handler
@@ -42,7 +52,8 @@ app.get("/redirect", (req, resp) => {
 app
   .route("/pokemon")
   .get((req, resp) => {
-    resp.send("Retrieve pokemon info");
+    // resp.send("Retrieve pokemon info");
+    throw new Error();
   })
   .post((req, resp) => {
     resp.send("Create pokemon info");
@@ -52,7 +63,9 @@ app
   });
 
 app.get("/pokemon/:name", (req, resp) => {
-  const pokemonName = req.params.name.toLowerCase();
+  const pokemonName = req.params.name?.toLowerCase();
+  if (!pokemonName) throw new Error();
+
   const pokemon = mockData.filter((p) => p.name.toLowerCase() === pokemonName);
 
   resp.send(pokemon);
@@ -69,6 +82,11 @@ app.get("/pokemon/:name", (req, resp) => {
 // app.delete("/delete", (request, response) => {
 //   response.send("This is a DELETE request at /delete");
 // });
+
+app.use((err, req, resp, next) => {
+  console.error(err.stack);
+  resp.status(500).send("Oh no! The Pokemon is missing!");
+});
 
 app.listen(PORT, () => {
   console.log(`The server is running on port ${PORT}!`);
